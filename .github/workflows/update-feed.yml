@@ -1,0 +1,70 @@
+name: Update VPN config feed
+
+on:
+  schedule:
+    # Every 2 hours. Scheduled workflows run only from the default branch.
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - fetch_configs.py
+      - channels.txt
+      - tests/**
+      - .github/workflows/update-feed.yml
+  push:
+    branches:
+      - main
+    paths:
+      - fetch_configs.py
+      - channels.txt
+      - tests/**
+      - .github/workflows/update-feed.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-feed
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+  update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch public Telegram configs
+        run: python fetch_configs.py
+      - name: Commit feed to the default branch
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.event_name == 'schedule'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add configs.txt
+          if git diff --cached --quiet; then
+            echo "Feed unchanged"
+            exit 0
+          fi
+          git commit -m "Update configs.txt from public Telegram channels"
+          git pull --rebase origin "${{ github.event.repository.default_branch }}"
+          git push origin "HEAD:${{ github.event.repository.default_branch }}"
