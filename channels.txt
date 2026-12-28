@@ -1,0 +1,9 @@
+# Public Telegram channels to scrape. One username per line.
+# Full t.me links and @handles are also accepted.
+# Lines starting with # are ignored.
+
+DeamNet_proxy
+SoonTeam
+persianvpnhub
+Verna_VPN
+configraygan
