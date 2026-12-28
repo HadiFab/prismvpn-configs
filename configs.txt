@@ -1,5 +1,5 @@
 # PrismVPN public config feed
-# Updated: 2026-12-28T11:30:18Z
+# Updated: 2026-12-28T11:38:29Z
 # Channels: DeamNet_proxy, SoonTeam, persianvpnhub, Verna_VPN, configraygan
 # Count: 388
 
